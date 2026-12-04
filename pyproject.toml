@@ -1,0 +1,18 @@
+[project]
+name = "hdrs-input-assurance"
+version = "0.1.0"
+description = "Analysing output checker timings from airlock"
+requires-python = ">=3.14"
+dependencies = [
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "ruff",
+]
+
+[tool.uv]
+package = false
+required-version = ">=0.13.5"
+
