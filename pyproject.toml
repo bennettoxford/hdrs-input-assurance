@@ -18,3 +18,8 @@ dev = [
 package = false
 required-version = ">=0.13.5"
 
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+markers = ["browser: runs the generated report in headless Chrome or Chromium"]
+

@@ -40,3 +40,10 @@ just build
 
 `just build` reads the two Airlock CSVs and `data/producer-methods.csv` and writes
 `data/report.html`. Use `just run` to classify jobs and build the report in one step.
+
+## Tests
+
+- `just test` runs the Python tests.
+- `just test-report-browser` tests the report in headless Chrome or Chromium using synthetic data.
+- `just test-report` runs both test suites, then builds and audits a report using the CSVs in `data/`.
+- `just audit-report data/report.html` checks an existing report against its source CSVs.

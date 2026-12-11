@@ -14,6 +14,26 @@ devenv:
 test *args:
     uv run --locked pytest "$@"
 
+# Exercise the generated report in headless Chrome using synthetic CSV exports
+test-report-browser *args:
+    REPORT_BROWSER=1 uv run --locked pytest -m browser "$@"
+
+# Independently audit an existing HTML report against its source CSV exports
+audit-report report *args:
+    uv run --locked python -m scripts.audit_report "$@"
+
+# Run Python and browser tests, then audit a fresh build from the local exports
+test-report *args:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    "{{ just_executable() }}" test
+    "{{ just_executable() }}" test-report-browser
+    directory=$(mktemp -d)
+    candidate="$directory/report.html"
+    trap 'rm -f -- "$candidate"; rmdir -- "$directory"' EXIT
+    "{{ just_executable() }}" build --output "$candidate"
+    "{{ just_executable() }}" audit-report "$candidate" "$@"
+
 # Classify job-server producing jobs. Requires DATABASE_URL (see README.md)
 classify:
     uv run --locked python scripts/classify_jobs.py
