@@ -1,4 +1,4 @@
-"""Build a restricted analysis JSON report from local CSV exports."""
+"""Build a self-contained restricted analysis HTML report from local CSV exports."""
 
 import argparse
 import csv
@@ -304,11 +304,15 @@ def build_data():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--output", type=Path, default=DATA_DIR / "report.json")
+    parser.add_argument("--output", type=Path, default=DATA_DIR / "report.html")
     args = parser.parse_args()
     data = build_data()
-    payload = json.dumps(data, allow_nan=False, separators=(",", ":"))
-    args.output.write_text(payload, encoding="utf-8")
+    payload = json.dumps(data, allow_nan=False, separators=(",", ":")).replace(
+        "<", "\\u003c"
+    )
+    template = (ROOT / "report_template.html").read_text(encoding="utf-8")
+    html = template.replace("__REPORT_DATA__", payload)
+    args.output.write_text(html, encoding="utf-8")
     print(f"Wrote {args.output}")
 
 

@@ -1,6 +1,7 @@
 # Output checking workload
 
-Classify job-server output-producing jobs and join them to Airlock CSV exports in a JSON report.
+Classify job-server output-producing jobs, join them to existing Airlock CSV exports and build one
+self-contained interactive HTML report.
 
 ## Airlock data
 
@@ -38,4 +39,4 @@ just build
 ```
 
 `just build` reads the two Airlock CSVs and `data/producer-methods.csv` and writes
-`data/report.json`.
+`data/report.html`. Use `just run` to classify jobs and build the report in one step.

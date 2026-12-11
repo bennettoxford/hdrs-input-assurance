@@ -18,9 +18,12 @@ test *args:
 classify:
     uv run --locked python scripts/classify_jobs.py
 
-# Build the JSON report from the classified jobs and airlock CSV exports
+# Build the HTML report from the classified jobs and airlock CSV exports
 build *args:
     uv run --locked python scripts/build_report.py "$@"
+
+# Classify jobs, then build the report
+run: classify build
 
 format *args:
     uv run --locked ruff format --diff --quiet "$@"

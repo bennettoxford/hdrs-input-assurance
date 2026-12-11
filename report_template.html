@@ -1,0 +1,2485 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>HDRS · Output checking</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #182c39;
+      --muted: #526571;
+      --line: #d8e1e5;
+      --accent: #087f80;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    html {
+      scrollbar-gutter: stable;
+    }
+    body {
+      margin: 0;
+      background: #f4f7f8;
+      color: var(--ink);
+      font:
+        16px/1.55 system-ui,
+        sans-serif;
+    }
+    main {
+      max-width: 1240px;
+      margin: auto;
+      padding: 36px 28px 20px;
+    }
+    header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px 24px;
+      margin-bottom: 28px;
+    }
+    .report-summary {
+      margin: 0;
+      font-size: 14px;
+      color: var(--muted);
+    }
+    h1 {
+      font-size: clamp(28px, 4vw, 42px);
+      line-height: 1.15;
+      margin: 0;
+    }
+    h2 {
+      font-size: 22px;
+      margin: 0 0 8px;
+    }
+    p {
+      margin: 8px 0;
+      color: var(--muted);
+    }
+    .average-toggle {
+      display: inline-flex;
+      border: 1px solid #9cb8bb;
+      border-radius: 999px;
+      padding: 2px;
+      gap: 2px;
+      background: #edf5f5;
+      margin: 0;
+      height: 36px;
+      box-sizing: border-box;
+      align-items: center;
+    }
+    .average-toggle button {
+      border: 0;
+      border-radius: 999px;
+      padding: 4px 10px;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      font: inherit;
+      font-size: 12px;
+    }
+    .average-toggle button[aria-pressed="true"] {
+      background: var(--accent);
+      color: white;
+      box-shadow: 0 2px 5px #182c3920;
+    }
+    .average-toggle button:disabled {
+      opacity: 0.45;
+      cursor: default;
+    }
+    .distribution {
+      width: 100%;
+      height: 18px;
+      overflow: visible;
+    }
+    .chart-tooltip {
+      position: fixed;
+      z-index: 1000;
+      max-width: min(300px, calc(100vw - 24px));
+      padding: 9px 12px;
+      border-radius: 8px;
+      background: #20343f;
+      color: white;
+      font-size: 12px;
+      line-height: 1.6;
+      white-space: pre-line;
+      box-shadow: 0 3px 12px #182c3930;
+      pointer-events: none;
+    }
+    [hidden] {
+      display: none !important;
+    }
+    .role-controls {
+      display: flex;
+      gap: 4px 16px;
+      align-items: center;
+      flex-wrap: wrap;
+      flex-basis: 100%;
+      margin-top: 0;
+      padding: 4px 10px;
+      border: 1px solid #bdd3d4;
+      border-radius: 8px;
+      background: #ffffff66;
+    }
+    #role-title {
+      font-size: 13px;
+      font-weight: 650;
+    }
+    .role-controls label.check {
+      min-height: 24px;
+    }
+    .role-controls input {
+      accent-color: currentColor;
+    }
+    .rank-control {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: end;
+      gap: 10px;
+    }
+    .average-slot {
+      display: flex;
+      align-items: center;
+      height: 36px;
+    }
+    .group-search-input {
+      position: relative;
+      display: block;
+    }
+    .clear-search {
+      position: absolute;
+      right: 6px;
+      top: 50%;
+      transform: translateY(-50%);
+      padding: 2px 7px;
+      border: 0;
+      border-radius: 4px;
+      background: transparent;
+      color: var(--muted);
+      font-size: 20px;
+      line-height: 24px;
+      cursor: pointer;
+    }
+    .clear-search:hover {
+      background: #edf3f4;
+    }
+    .group-search-input input::-webkit-search-cancel-button {
+      -webkit-appearance: none;
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 18px;
+      align-items: end;
+      background: #e6f1f1;
+      padding: 20px;
+      border-radius: 12px;
+    }
+    label {
+      display: grid;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 650;
+    }
+    label.check {
+      display: flex;
+      align-items: center;
+      min-height: 40px;
+    }
+    select {
+      box-sizing: border-box;
+      height: 36px;
+      font: inherit;
+      color: var(--ink);
+      padding: 9px;
+      background: white;
+      border: 1px solid #9cb8bb;
+      border-radius: 6px;
+      max-width: 100%;
+    }
+    input {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--accent);
+    }
+    .group-filter-row {
+      display: flex;
+      align-items: end;
+      flex-wrap: wrap;
+      gap: 10px 18px;
+      min-width: 0;
+    }
+    .group-filter-row:has(.group-search-control[hidden]) {
+      display: none;
+    }
+    #group-count {
+      margin: 0;
+      min-height: 36px;
+      display: flex;
+      align-items: center;
+      font-variant-numeric: tabular-nums;
+    }
+    .group-search-control {
+      display: grid;
+      gap: 6px;
+      flex: 0 1 260px;
+      width: 260px;
+      max-width: 100%;
+      min-width: 0;
+    }
+    #group-search,
+    #file-search {
+      box-sizing: border-box;
+      width: 100%;
+      height: 36px;
+      padding: 9px 34px 9px 12px;
+      font:
+        650 13px system-ui,
+        sans-serif;
+      color: var(--ink);
+      background: white;
+      border: 1px solid #9cb8bb;
+      border-radius: 6px;
+    }
+    .activity-settings-button {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px 24px;
+      width: 100%;
+      padding: 10px 20px;
+      margin-bottom: 20px;
+      text-align: left;
+    }
+    .activity-settings-summary {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px 24px;
+    }
+    .activity-settings-info {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #1769aa;
+      color: white;
+      font:
+        700 13px Georgia,
+        serif;
+      cursor: help;
+    }
+    #selection {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 400;
+    }
+    .activity-setting-choice {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--accent);
+      background: transparent;
+      color: var(--accent);
+      font-size: 13px;
+      font-weight: 650;
+    }
+    .activity-settings-summary strong {
+      font-size: 14px;
+    }
+    .activity-settings-action {
+      font-size: 13px;
+      color: var(--accent);
+      font-weight: 650;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+    .request-selection p {
+      margin: 0;
+    }
+    .request-selection {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+      margin-top: 20px;
+    }
+    .activity-dialog {
+      width: min(1100px, calc(100% - 32px));
+      max-height: calc(100dvh - 32px);
+      overflow-y: auto;
+      padding: 24px;
+      border: 1px solid #9cb8bb;
+      border-radius: 10px;
+      background: white;
+      color: var(--ink);
+      box-shadow: 0 16px 64px #182c3940;
+    }
+    .activity-dialog::backdrop {
+      background: #182c3980;
+    }
+    .activity-dialog-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding-bottom: 12px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid var(--line);
+    }
+    .activity-dialog-header h2 {
+      margin: 0;
+    }
+    .activity-settings {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      align-items: stretch;
+      padding: 16px;
+    }
+    .setting {
+      display: grid;
+      grid-template-rows: subgrid;
+      grid-row: span 4;
+      gap: 8px;
+      min-width: 0;
+    }
+    .setting h3 {
+      margin: 0;
+      font-size: 15px;
+    }
+    .setting-options {
+      display: flex;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      gap: 8px 16px;
+      padding: 0;
+      margin: 0;
+      border: 0;
+      min-width: 0;
+    }
+    .setting-options label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 28px;
+    }
+    .setting-options input {
+      flex: 0 0 18px;
+      margin: 0;
+    }
+    @media (max-width: 800px) {
+      .activity-settings {
+        grid-template-columns: 1fr;
+      }
+    }
+    .setting-visual {
+      display: block;
+      margin-top: 0;
+      font-size: 12px;
+    }
+    .event-key {
+      display: inline-block;
+      justify-items: start;
+      gap: 6px;
+      padding: 12px 16px;
+      border: 1px solid #526571;
+      border-radius: 6px;
+    }
+    .event-key > span {
+      display: grid;
+      grid-template-columns: 64px 200px;
+      align-items: center;
+      gap: 12px;
+    }
+    .event-key svg {
+      display: block;
+      width: 64px;
+      height: 28px;
+    }
+    .setting-visual svg {
+      width: 320px;
+      max-width: 100%;
+      height: 120px;
+      display: block;
+    }
+    .setting-visual p {
+      font-size: 12px;
+      font-weight: 600;
+    }
+    section {
+      background: white;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 22px;
+    }
+    section {
+      margin-top: 20px;
+    }
+    .table-wrap {
+      overflow-x: auto;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+      margin-top: 16px;
+    }
+    th,
+    td {
+      text-align: right;
+      padding: 11px 10px;
+      border-bottom: 1px solid var(--line);
+      font-variant-numeric: tabular-nums;
+    }
+    th {
+      font-size: 12px;
+      color: var(--muted);
+      vertical-align: bottom;
+    }
+    th:first-child,
+    td:first-child {
+      text-align: left;
+    }
+    tbody tr:last-child td {
+      border-bottom: 0;
+    }
+    caption {
+      text-align: left;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .note {
+      font-size: 13px;
+    }
+    .bars {
+      display: grid;
+      gap: 10px;
+      margin: 20px 0;
+    }
+    .bar-row {
+      display: grid;
+      grid-template-columns: minmax(150px, 330px) 1fr 100px;
+      gap: 14px;
+      align-items: center;
+      font-size: 13px;
+    }
+    .request-count {
+      color: var(--muted);
+      white-space: nowrap;
+      font-size: 12px;
+    }
+    #explorer-bars {
+      grid-template-columns: minmax(100px, 25%) minmax(80px, 1fr) max-content max-content;
+      column-gap: 14px;
+    }
+    #explorer-bars .bar-row {
+      grid-column: 1 / -1;
+      grid-template-columns: subgrid;
+    }
+    #explorer-bars .track {
+      height: auto;
+      display: flex;
+      flex-direction: column;
+    }
+    .role-lane {
+      height: 18px;
+      display: flex;
+      align-items: center;
+    }
+    .role-lane .fill {
+      height: 12px;
+      border-radius: 3px;
+    }
+    #explorer-bars .value > span {
+      height: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+    }
+    .track {
+      height: 14px;
+      background: #edf3f4;
+      border-radius: 3px;
+      overflow: hidden;
+    }
+    .track:has(.distribution) {
+      height: 18px;
+    }
+    .fill {
+      height: 100%;
+      background: var(--accent);
+    }
+    .value {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+    summary {
+      cursor: pointer;
+      font-weight: 650;
+    }
+    details p {
+      max-width: 95ch;
+    }
+    button {
+      font: inherit;
+      cursor: pointer;
+      padding: 8px 12px;
+      border: 1px solid #9cb8bb;
+      border-radius: 6px;
+      background: #e6f1f1;
+      color: var(--ink);
+    }
+    td button {
+      text-align: left;
+      background: transparent;
+      border: 0;
+      color: var(--accent);
+      text-decoration: underline;
+      padding: 0;
+    }
+    button:hover {
+      background: #d4e8e8;
+    }
+    .plot-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 18px;
+      align-items: end;
+    }
+    #scatter svg {
+      max-height: 360px;
+      user-select: none;
+      -webkit-user-select: none;
+      width: 100%;
+      display: block;
+      touch-action: none;
+      cursor: grab;
+    }
+    button:focus-visible,
+    select:focus-visible,
+    input:focus-visible,
+    summary:focus-visible {
+      outline: 3px solid #d88c18;
+      outline-offset: 3px;
+    }
+    #group-search:focus-visible,
+    #file-search:focus-visible {
+      outline: 2px solid #9cb8bb;
+      outline-offset: 1px;
+    }
+    @media (max-width: 600px) {
+      main {
+        padding: 24px 14px;
+      }
+      .bar-row {
+        grid-template-columns: 120px 1fr 70px;
+        gap: 8px;
+      }
+      #explorer-bars {
+        grid-template-columns: minmax(80px, 1fr) max-content;
+        column-gap: 8px;
+      }
+      #explorer-bars .bar-row > :first-child {
+        grid-column: 1 / -1;
+      }
+      #explorer-bars .request-count {
+        grid-column: 2;
+      }
+      #explorer-bars.file-bars .request-count {
+        grid-column: 1 / -1;
+        white-space: normal;
+        text-align: right;
+      }
+      section {
+        padding: 16px;
+      }
+      .controls {
+        gap: 12px;
+      }
+    }
+    #request-count {
+      height: 36px;
+      line-height: 36px;
+      flex: 0 0 auto;
+      width: auto;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+    #requests-panel .table-wrap,
+    #files-panel .table-wrap {
+      max-height: 65vh;
+      overflow: auto;
+    }
+    #request-rows tr {
+      cursor: pointer;
+    }
+    #request-rows tr:hover,
+    #request-rows tr:focus-visible {
+      background: #e6f1f1;
+    }
+    #requests-panel table,
+    #files-panel table {
+      margin-top: 0;
+    }
+    #requests-panel thead th,
+    #files-panel thead th {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      background: #e6f1f1;
+    }
+    main:has(:is(#analysis-panel, #requests-panel, #files-panel):not([hidden])) {
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      padding-bottom: 20px;
+    }
+    main:has(:is(#analysis-panel, #requests-panel, #files-panel):not([hidden])) > * {
+      flex-shrink: 0;
+    }
+    #explorer:has(:is(#analysis-panel, #requests-panel, #files-panel):not([hidden])) {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      min-height: 0;
+    }
+    #explorer {
+      margin-top: 0;
+      padding: 16px;
+    }
+    #explorer > [role="tablist"] {
+      margin-bottom: 12px;
+      flex-shrink: 0;
+    }
+    #detail-controls {
+      padding: 10px 12px;
+      gap: 10px 18px;
+      border: 1px solid var(--line);
+      border-bottom: 0;
+      border-radius: 8px 8px 0 0;
+      flex-shrink: 0;
+    }
+    #detail-controls label:has(#detail-group) {
+      flex: 0 1 300px;
+      min-width: 0;
+    }
+    #detail-group {
+      width: 100%;
+      text-overflow: ellipsis;
+    }
+    #request-panel,
+    #requests-panel,
+    #files-panel {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      border: 1px solid var(--line);
+      border-top: 0;
+      border-radius: 0 0 8px 8px;
+      overflow: hidden;
+    }
+    #analysis-panel {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      min-height: 0;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    #analysis-panel > .controls {
+      margin: 0;
+      padding: 10px 12px;
+      gap: 10px 18px;
+      border: 0;
+      border-bottom: 1px solid var(--line);
+      border-radius: 0;
+    }
+    #analysis-panel > p {
+      padding-inline: 12px;
+    }
+    #analysis-panel > * {
+      flex-shrink: 0;
+    }
+    #analysis-panel .chart-scroll {
+      flex: 1;
+      min-height: 0;
+      overflow: auto;
+      overscroll-behavior: contain;
+      padding: 12px;
+    }
+    .chart-scroll #explorer-bars {
+      margin: 0;
+      align-content: start;
+    }
+    main:has(#analysis-panel.expanded-analysis:not([hidden])) {
+      height: auto;
+      min-height: 100dvh;
+    }
+    #analysis-panel.expanded-analysis .chart-scroll {
+      flex: none;
+      overflow: visible;
+    }
+    @media (min-width: 1100px) {
+      .group-filter-row {
+        flex-wrap: nowrap;
+      }
+      .group-search-control {
+        flex: 0 1 260px;
+        width: 260px;
+      }
+      #group-count {
+        white-space: nowrap;
+      }
+    }
+    #request-panel {
+      padding: 12px;
+      gap: 8px;
+    }
+    #request-panel > label,
+    #request-panel > button {
+      align-self: flex-start;
+    }
+    #request-panel > .note {
+      margin: 0;
+    }
+    #requests-panel .table-wrap,
+    #files-panel .table-wrap {
+      max-height: none;
+      min-height: 0;
+      overscroll-behavior: contain;
+    }
+    #requests-panel thead th,
+    #files-panel thead th {
+      padding-top: 8px;
+      padding-bottom: 8px;
+    }
+    #files-panel {
+      flex: 1;
+    }
+    #file-panel,
+    #file-browser {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+    #files-panel:has(#file-panel:not([hidden])),
+    #files-panel:has(#files-empty:not([hidden])) {
+      border-top: 1px solid var(--line);
+      border-radius: 8px;
+    }
+    #files-empty {
+      padding: 10px 12px;
+    }
+    [role="tablist"] {
+      display: flex;
+      gap: 28px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+    [role="tab"] {
+      font: inherit;
+      font-size: 22px;
+      font-weight: 650;
+      color: var(--muted);
+      background: transparent;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      border-radius: 0;
+      padding: 0 0 4px;
+    }
+    [role="tab"][aria-selected="true"] {
+      color: var(--ink);
+      border-bottom-color: #087f80;
+    }
+    .mode-tabs {
+      border-bottom: 1px solid var(--line);
+    }
+    .mode-tabs [role="tab"] {
+      font-size: 24px;
+      padding-bottom: 8px;
+    }
+    @media print {
+      body {
+        background: white;
+      }
+      main {
+        max-width: none;
+        padding: 0;
+      }
+      section {
+        break-inside: avoid;
+      }
+      .controls {
+        background: white;
+      }
+      details {
+        display: block;
+      }
+    }
+  </style>
+  <main>
+    <header
+      title="Restricted analysis: embeds request and job identifiers and request-level records."
+    >
+      <h1>Output checking workload</h1>
+      <p class="report-summary" id="report-summary">
+        May 2024 - Nov 2026 · <strong id="summary-requests"></strong> requests ·
+        <strong id="summary-files"></strong> files
+      </p>
+    </header>
+    <div role="tablist" aria-label="Analyse" class="mode-tabs">
+      <button id="mode-requests" role="tab" aria-controls="explorer" aria-selected="true">
+        Requests
+      </button>
+      <button
+        id="mode-files"
+        role="tab"
+        aria-controls="explorer"
+        aria-selected="false"
+        tabindex="-1"
+      >
+        Files
+      </button>
+    </div>
+    <select id="analysis-unit" hidden aria-label="Analysis unit">
+      <option value="requests">Requests</option>
+      <option value="files">Files</option>
+    </select>
+    <button
+      type="button"
+      class="activity-settings-button"
+      id="open-activity-settings"
+      aria-haspopup="dialog"
+      aria-controls="activity-settings-dialog"
+    >
+      <span class="activity-settings-summary">
+        <strong>Activity assumptions:</strong>
+        <span id="selection" aria-live="polite">
+          <span class="activity-setting-choice" id="selection-gap">5-minute gap</span>
+          <span class="activity-setting-choice" id="selection-mode">Include nearby activity</span>
+          <span class="activity-setting-choice" id="selection-minimum">5-minute minimum</span>
+        </span>
+        <span
+          id="activity-settings-info"
+          class="activity-settings-info"
+          aria-label="About activity estimates"
+          >i</span
+        >
+      </span>
+      <span class="activity-settings-action">Click to edit</span>
+    </button>
+    <dialog
+      class="activity-dialog"
+      id="activity-settings-dialog"
+      aria-labelledby="activity-settings-title"
+    >
+      <div class="activity-dialog-header">
+        <h2 id="activity-settings-title">Activity assumptions</h2>
+        <form method="dialog"><button autofocus>Close</button></form>
+      </div>
+      <p class="note">
+        When users interact with airlock, audit events record their activity. We use these events to
+        estimate how much time they spend on each request. Some events can easily be associated with
+        a request (adding a file, voting on a file, approving a request etc). Some events cannot be
+        associated with a request (viewing a file). When two events occur within a short space of
+        time, we can assume the user was working continuously. When there is a larger gap, we might
+        decide they stopped in between and did something else. The following settings allow us to
+        adjust our assumptions to see what effect it has on the results.
+      </p>
+      <p class="note event-key">
+        <strong>Key:</strong>
+        <span
+          ><span class="event-symbol" data-symbol="circle"></span>Event associated with a
+          request</span
+        >
+        <span><span class="event-symbol" data-symbol="polygon"></span>Non-request event</span>
+        <span><span class="event-symbol" data-symbol="rect"></span>Counted session</span>
+      </p>
+      <div class="controls activity-settings" aria-label="Report settings">
+        <div class="setting">
+          <h3 id="gap-title">Session gap</h3>
+          <fieldset class="setting-options" aria-labelledby="gap-title">
+            <input type="hidden" id="gap" value="5" />
+            <label><input type="radio" name="session-gap" value="5" checked />5 min</label>
+            <label><input type="radio" name="session-gap" value="10" />10 min</label>
+            <label><input type="radio" name="session-gap" value="15" />15 min</label>
+          </fieldset>
+          <p class="note">How close events must be in order to count as a single session.</p>
+          <div class="setting-visual" id="gap-visual"></div>
+        </div>
+        <div class="setting">
+          <h3 id="mode-title">Nearby activity</h3>
+          <div class="setting-options">
+            <label><input type="checkbox" id="mode" checked />Include nearby activity</label>
+          </div>
+          <p class="note">
+            Whether nearby events that aren't associated with a request should be included.
+          </p>
+          <div class="setting-visual" id="mode-visual"></div>
+        </div>
+        <div class="setting">
+          <h3 id="minimum-title">Minimum session duration</h3>
+          <div class="setting-options">
+            <label><input type="checkbox" id="minimum" checked />Minimum 5-minute session</label>
+          </div>
+          <p class="note">
+            Whether to make every session at least 5 minutes long, including isolated events.
+          </p>
+          <div class="setting-visual" id="minimum-visual"></div>
+        </div>
+      </div>
+    </dialog>
+    <section id="explorer">
+      <div role="tablist" aria-label="Report views">
+        <button id="tab-analysis" role="tab" aria-controls="analysis-panel" aria-selected="true">
+          Analysis
+        </button>
+        <button id="tab-plots" role="tab" aria-controls="request-panel" aria-selected="false">
+          Plots
+        </button>
+        <button id="tab-requests" role="tab" aria-controls="requests-panel" aria-selected="false">
+          Requests
+        </button>
+        <button id="tab-files" role="tab" aria-controls="files-panel" aria-selected="false">
+          Files
+        </button>
+      </div>
+      <div id="analysis-panel" role="tabpanel" aria-labelledby="tab-analysis">
+        <div class="controls" id="request-analysis-controls">
+          <label
+            >Group requests by<select id="dimension">
+              <option value="Method">Method</option>
+              <option>Output-producing tool</option>
+              <option>Dataset / measures involvement</option>
+              <option>File count</option>
+              <option>Total size</option>
+              <option>Format mix</option>
+              <option>Project</option>
+              <option>Workspace</option>
+              <option>Completion status</option>
+            </select></label
+          >
+          <label
+            >Request method rule<select id="share">
+              <option value="80">At least 80% of files</option>
+              <option value="100">All files</option>
+            </select></label
+          >
+          <label hidden
+            >Output tool rule<select id="producer-share">
+              <option value="100" selected>All files</option>
+              <option value="80">At least 80% of files</option>
+            </select></label
+          >
+          <div class="rank-control">
+            <label
+              >Rank by<select id="rank">
+                <option value="total">Total checker activity</option>
+                <option value="average" selected>Average per request</option>
+              </select></label
+            >
+            <div class="average-slot" id="average-slot">
+              <div class="average-toggle" role="group" aria-label="Average statistic">
+                <button type="button" data-average="mean" aria-pressed="true">Mean</button>
+                <button type="button" data-average="median" aria-pressed="false">Median</button>
+              </div>
+            </div>
+          </div>
+          <div class="group-filter-row">
+            <div class="group-search-control">
+              <label for="group-search">Filter projects/workspaces</label>
+              <span class="group-search-input">
+                <input id="group-search" type="search" placeholder="Type to filter" />
+                <button
+                  id="reset"
+                  class="clear-search"
+                  type="button"
+                  aria-label="Clear text filter"
+                  hidden
+                >
+                  ×
+                </button>
+              </span>
+            </div>
+          </div>
+          <div class="role-controls" role="group" aria-labelledby="role-title">
+            <span id="role-title">Activity roles</span>
+            <label class="check" style="color: #087f80"
+              ><input id="role-checker" type="checkbox" checked />Checker</label
+            >
+            <label class="check" style="color: #9654aa"
+              ><input id="role-researcher" type="checkbox" />Researcher</label
+            >
+            <label class="check" style="color: #b06016"
+              ><input id="role-unclassified" type="checkbox" />Unclassified</label
+            >
+            <input id="average" type="hidden" value="mean" />
+          </div>
+        </div>
+        <div class="controls" id="file-analysis-controls" hidden>
+          <label
+            >Group files by<select id="file-dimension">
+              <option>Method</option>
+              <option>Format</option>
+              <option>Size</option>
+              <option>Project</option>
+              <option>Workspace</option>
+              <option>Producer status</option>
+            </select></label
+          >
+          <div class="rank-control">
+            <label
+              >Rank by<select id="file-rank">
+                <option value="count">File count</option>
+                <option value="size_total">Total known size</option>
+                <option value="size_average">Average file size</option>
+              </select></label
+            >
+            <div class="average-slot" id="file-average-slot">
+              <div class="average-toggle" role="group" aria-label="Average statistic">
+                <button type="button" data-average="mean" aria-pressed="true">Mean</button>
+                <button type="button" data-average="median" aria-pressed="false">Median</button>
+              </div>
+            </div>
+          </div>
+          <div class="group-filter-row">
+            <div id="file-search-control" class="group-search-control" hidden>
+              <label for="file-search">Filter projects/workspaces</label>
+              <span class="group-search-input">
+                <input id="file-search" type="search" placeholder="Type to filter" />
+                <button
+                  id="file-reset"
+                  class="clear-search"
+                  type="button"
+                  aria-label="Clear text filter"
+                  hidden
+                >
+                  ×
+                </button>
+              </span>
+            </div>
+          </div>
+        </div>
+        <p class="note request-group-note" data-dimension="Method">
+          <strong>Method:</strong> Each file is categorised based on its producing job. So e.g.
+          "generate-measures" means the file was produced by a job that ran the generate-measures
+          method. "generate-dataset>R" means the file was produced with an R script, but that the
+          script depended on one or more generate-dataset jobs. We categorise requests based on the
+          files they contain. If all files in a request are in the same method, (or at least 80% of
+          them, depending on the chosen value above), then the request is assigned that method. If
+          the files are in different methods, then the request is assigned "mixed".
+        </p>
+        <p class="note request-group-note" data-dimension="Output-producing tool" hidden>
+          <strong>Output-producing tool:</strong> The final command that produced each file. If all
+          files in a request were produced by the same tool (or at least 80% of them, depending on
+          the chosen value above), the request is assigned that command. "Multiple tools" is when
+          the files in a request were produced by different tools.
+        </p>
+        <p class="note request-group-note" data-dimension="Dataset / measures involvement" hidden>
+          <strong>Dataset / measures involvement:</strong> Combines declared workflow methods across
+          all current files: Dataset only, Measures only, Both or Neither. “Both” can mean one file
+          involves both methods, or separate files involve each.
+        </p>
+        <p class="note request-group-note" data-dimension="File count" hidden>
+          <strong>File count:</strong> Groups requests by their number of output files. Each request
+          counts once, regardless of its number of submission rounds.
+        </p>
+        <p class="note request-group-note" data-dimension="Total size" hidden>
+          <strong>Total size:</strong> Groups requests by the combined size of all current output
+          files.
+        </p>
+        <p class="note request-group-note" data-dimension="Project" hidden>
+          <strong>Project:</strong> An OpenSAFELY project brings together work on a research study
+          and can contain one or more workspaces.
+        </p>
+        <p class="note request-group-note" data-dimension="Workspace" hidden>
+          <strong>Workspace:</strong> A workspace is a working area within a project, linked to a
+          GitHub repository, where analysis code is run and its output files are stored.
+        </p>
+        <p class="note request-group-note" data-dimension="Format mix" hidden>
+          <strong>Format mix:</strong> A single format label applies to every current output file in
+          the request: “csv” means all files are CSV, not just that the request contains a CSV.
+          Requests containing more than one format are “Multiple formats”.
+        </p>
+        <p class="note request-group-note" data-dimension="Completion status" hidden>
+          <strong>Completion status:</strong> Requests are considered closed when "approved" (files
+          can be downloaded), "rejected" (checkers will not allow download), or "withdrawn" (the
+          researcher has withdrawn the request). "unresolved" is requests that are still open.
+        </p>
+        <p class="note file-group-note" data-dimension="Method" hidden>
+          <strong>Method:</strong> Each file is categorised based on its producing job. So e.g.
+          "generate-measures" means the file was produced by a job that ran the generate-measures
+          method. "generate-dataset>R" means the file was produced with an R script, but that the
+          script depended on one or more generate-dataset jobs.
+        </p>
+        <p class="note file-group-note" data-dimension="Format" hidden>
+          <strong>Format:</strong> The file format of each file.
+        </p>
+        <p class="note file-group-note" data-dimension="Size" hidden>
+          <strong>Size:</strong> The size of each file, grouped into bands.
+        </p>
+        <p class="note file-group-note" data-dimension="Project" hidden>
+          <strong>Project:</strong> An OpenSAFELY project brings together work on a research study
+          and can contain one or more workspaces.
+        </p>
+        <p class="note file-group-note" data-dimension="Workspace" hidden>
+          <strong>Workspace:</strong> A workspace is a working area within a project, linked to a
+          GitHub repository, where analysis code is run and its output files are stored.
+        </p>
+        <p class="note file-group-note" data-dimension="Producer status" hidden>
+          <strong>Producer status:</strong> Whether the producing job succeeded or failed. It's
+          possible that a job will fail after producing some output files, so a failed job can still
+          have some output files.
+        </p>
+        <p id="group-count" aria-live="polite" hidden></p>
+        <div class="chart-scroll" role="region" aria-label="Analysis chart" tabindex="0">
+          <div id="explorer-bars" class="bars"></div>
+        </div>
+      </div>
+      <div id="detail-controls" hidden class="controls">
+        <label
+          ><span id="detail-dimension-label">Group requests by</span
+          ><select id="detail-dimension"></select
+        ></label>
+        <label>Selected group<select id="detail-group"></select></label>
+        <span id="request-count" aria-live="polite"></span>
+        <button id="clear-selection" type="button">Clear selection</button>
+      </div>
+      <div id="request-panel" role="tabpanel" aria-labelledby="tab-plots" hidden>
+        <div class="plot-controls">
+          <label>X axis<select id="xaxis"></select></label>
+          <label>Y axis<select id="yaxis"></select></label>
+          <button id="plot-reset" type="button">Reset view</button>
+        </div>
+        <p class="note">
+          Linear axes. Scroll to zoom around the pointer; drag to pan. Select a point to inspect its
+          files. <span id="plot-count" aria-live="polite"></span>
+        </p>
+        <div id="scatter"></div>
+      </div>
+      <div id="requests-panel" role="tabpanel" aria-labelledby="tab-requests" hidden>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Project</th>
+                <th>Workspace</th>
+                <th>Files</th>
+                <th>Total MiB</th>
+                <th>Checker time (minutes)</th>
+                <th>Submission rounds</th>
+                <th>Outcome</th>
+                <th>Days until completion</th>
+              </tr>
+            </thead>
+            <tbody id="request-rows"></tbody>
+          </table>
+        </div>
+      </div>
+      <div id="files-panel" role="tabpanel" aria-labelledby="tab-files" hidden>
+        <div id="file-browser" hidden>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Parent request</th>
+                  <th>Job ID</th>
+                  <th>Project</th>
+                  <th>Workspace</th>
+                  <th>Format</th>
+                  <th>KiB</th>
+                  <th>Method</th>
+                  <th>Producer status</th>
+                </tr>
+              </thead>
+              <tbody id="file-browser-rows"></tbody>
+            </table>
+          </div>
+        </div>
+        <p id="files-empty">Select a request from Plots or Requests to inspect its files.</p>
+        <div id="file-panel" hidden>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Job ID</th>
+                  <th>Project</th>
+                  <th>Workspace</th>
+                  <th>Format</th>
+                  <th>KiB</th>
+                  <th>Method</th>
+                  <th>Producer status</th>
+                </tr>
+              </thead>
+              <tbody id="file-rows"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+  <script id="report-data" type="application/json">
+    __REPORT_DATA__
+  </script>
+  <script>
+    "use strict";
+    const { requests: requestData, files: fileData } = JSON.parse(
+      document.getElementById("report-data").textContent,
+    );
+    const requestShareControls = { Method: "share", "Output-producing tool": "producer-share" };
+    const $ = (id) => document.getElementById(id);
+    const fmt = (n, d = 1) =>
+      n === null || n === undefined
+        ? "—"
+        : n.toLocaleString(undefined, { maximumFractionDigits: d });
+    const minutes = (n) => {
+      if (n === null || n === undefined) return "—";
+      const decimals = Math.abs(n) >= 10 ? 0 : Math.abs(n) >= 1 ? 1 : 2;
+      return n.toLocaleString(undefined, {
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals,
+      });
+    };
+    const rate = (n) =>
+      n === null || n === undefined
+        ? "—"
+        : n.toLocaleString(undefined, { minimumSignificantDigits: 2, maximumSignificantDigits: 4 });
+    let activeTab = "analysis";
+    let filter = null,
+      selectedRequest = null;
+    // Store view state in the fragment so standalone file:// reports work offline.
+    const controlIds = [
+      "analysis-unit",
+      "file-dimension",
+      "file-rank",
+      "file-search",
+      "average",
+      "gap",
+      "mode",
+      "minimum",
+      "dimension",
+      "share",
+      "producer-share",
+      "role-checker",
+      "role-researcher",
+      "role-unclassified",
+      "rank",
+      "group-search",
+      "xaxis",
+      "yaxis",
+    ];
+    const plotMetrics = {
+      inventory: ["File count", (r) => r.inventory],
+      size: ["Total size (MiB)", (r) => (r.size === null ? null : r.size / 1048576)],
+      checker: ["Checker activity (minutes)", (r, v) => r.activity[v].checker],
+      researcher: ["Researcher activity (minutes)", (r, v) => r.activity[v].researcher],
+      unclassified: ["Unclassified activity (minutes)", (r, v) => r.activity[v].unclassified],
+      submissions: ["Submission rounds", (r) => r.submissions],
+      delay: ["Completion delay (hours)", (r) => r.delay],
+    };
+    for (const id of ["xaxis", "yaxis"]) {
+      for (const [value, [label]] of Object.entries(plotMetrics)) {
+        $(id).add(new Option(label, value));
+      }
+    }
+    $("yaxis").value = "checker";
+    let fileFilter = null;
+    const fileRows = requestData.details.flatMap((request) =>
+      request.files.map((file) => ({ ...file, request })),
+    );
+    // Build SVGs after loading: Live Server injects reload scripts into literal SVG end tags.
+    for (const host of document.querySelectorAll(".event-symbol")) {
+      const ns = "http://www.w3.org/2000/svg";
+      const svg = document.createElementNS(ns, "svg");
+      svg.setAttribute("viewBox", "0 0 64 28");
+      svg.setAttribute("aria-hidden", "true");
+      const tag = host.dataset.symbol;
+      const symbol = document.createElementNS(ns, tag);
+      const attrs = {
+        circle: { cx: 32, cy: 14, r: 4, fill: "#087f80", "stroke-width": 2 },
+        polygon: {
+          points: "32,8 38,14 32,20 26,14",
+          fill: "white",
+          stroke: "#526571",
+          "stroke-width": 2,
+        },
+        rect: { x: 1, y: 1, width: 62, height: 26, rx: 5, fill: "#d4e8e8" },
+      }[tag];
+      for (const [name, value] of Object.entries({ stroke: "#087f80", ...attrs }))
+        symbol.setAttribute(name, value);
+      svg.append(symbol);
+      host.append(svg);
+    }
+    $("open-activity-settings").addEventListener("click", () => {
+      $("activity-settings-dialog").showModal();
+    });
+    $("activity-settings-dialog").addEventListener("click", (event) => {
+      const dialog = event.currentTarget;
+      if (event.target !== dialog) return;
+      const bounds = dialog.getBoundingClientRect();
+      if (
+        event.clientX < bounds.left ||
+        event.clientX > bounds.right ||
+        event.clientY < bounds.top ||
+        event.clientY > bounds.bottom
+      ) {
+        dialog.close();
+      }
+    });
+    const disclosures = [...document.querySelectorAll("details")];
+    const defaults = Object.fromEntries(
+      controlIds.map((id) => [id, $(id).type === "checkbox" ? $(id).checked : $(id).value]),
+    );
+    let restoring = false,
+      lastView = "";
+    function viewState() {
+      return {
+        controls: Object.fromEntries(
+          controlIds.map((id) => [id, $(id).type === "checkbox" ? $(id).checked : $(id).value]),
+        ),
+        filter,
+        fileFilter,
+        tab: activeTab,
+        request: selectedRequest?.id ?? null,
+        expanded: disclosures.map((el) => el.open),
+      };
+    }
+    function saveView() {
+      if (restoring) return;
+      const serialized = JSON.stringify(viewState());
+      if (serialized === lastView) return;
+      lastView = serialized;
+      const fragment = "#view=" + encodeURIComponent(serialized);
+      if (location.hash !== fragment) history.pushState(null, "", fragment);
+    }
+    function restoreView() {
+      restoring = true;
+      let state = {};
+      try {
+        if (location.hash.startsWith("#view="))
+          state = JSON.parse(decodeURIComponent(location.hash.slice(6))) ?? {};
+      } catch {
+        /* A damaged URL falls back to the default view. */
+      }
+      const controls = { ...(state.controls ?? {}) };
+      if (controls.gap !== undefined && !["5", "10", "15"].includes(String(controls.gap))) {
+        controls.gap = defaults.gap;
+      }
+      if (!["mean", "median"].includes(controls.average)) controls.average = "mean";
+      function setControl(id) {
+        const el = $(id),
+          value = controls[id] ?? defaults[id];
+        if (el.type === "checkbox") el.checked = value === true;
+        else if (el.tagName === "SELECT") {
+          el.value = String(value);
+          if (el.selectedIndex < 0) el.selectedIndex = 0;
+        } else el.value = String(value);
+      }
+      controlIds.forEach(setControl);
+      filter =
+        state.filter &&
+        typeof state.filter.label === "string" &&
+        (Object.hasOwn(requestData.group_by_options, state.filter.dimension) ||
+          Object.hasOwn(requestData.group_by_options_with_share, state.filter.dimension))
+          ? state.filter
+          : null;
+      activeTab = ["analysis", "plots", "requests", "files"].includes(state.tab)
+        ? state.tab
+        : "analysis";
+      fileFilter =
+        state.fileFilter &&
+        state.fileFilter.dimension === $("file-dimension").value &&
+        Object.hasOwn(fileData.group_by_options[$("file-dimension").value], state.fileFilter.label)
+          ? { dimension: state.fileFilter.dimension, label: state.fileFilter.label }
+          : null;
+      if ($("analysis-unit").value === "files" && ["plots", "requests"].includes(activeTab))
+        activeTab = "analysis";
+      selectedRequest = requestData.details.find((r) => r.id === state.request) ?? null;
+      disclosures.forEach((el, i) => {
+        el.open = state.expanded?.[i] === true;
+      });
+      // Restore request rankings even when file mode is active.
+      updateOptions("rank", requestRankChoices($("dimension").value), "total");
+      render();
+      setControl("rank");
+      render();
+      lastView = JSON.stringify(viewState());
+      restoring = false;
+    }
+    window.addEventListener("popstate", restoreView);
+    window.addEventListener("hashchange", restoreView);
+    disclosures.forEach((el) => el.addEventListener("toggle", saveView));
+    function action(text, fn) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = text;
+      b.onclick = fn;
+      return b;
+    }
+    function interactiveRows(id, rows) {
+      const body = $(id);
+      body.replaceChildren();
+      for (const cells of rows) {
+        const tr = document.createElement("tr");
+        for (const cell of cells) {
+          const td = document.createElement("td");
+          if (cell instanceof Node) td.append(cell);
+          else td.textContent = cell;
+          tr.append(td);
+        }
+        body.append(tr);
+      }
+    }
+    function updateOptions(id, choices, fallback) {
+      const select = $(id);
+      const previous = select.value;
+      const changed =
+        select.options.length !== choices.length ||
+        choices.some(
+          ([value, label], i) =>
+            select.options[i]?.value !== String(value) || select.options[i]?.textContent !== label,
+        );
+      if (!changed) return;
+      select.replaceChildren(
+        ...choices.map(([value, label]) => {
+          const option = document.createElement("option");
+          option.value = value;
+          option.textContent = label;
+          return option;
+        }),
+      );
+      select.value = choices.some(([value]) => String(value) === previous) ? previous : fallback;
+    }
+    function requestRankChoices(dimension) {
+      const choices = [
+        ["total", "Total selected activity"],
+        ["average", "Average per request"],
+      ];
+      for (const [basis, label] of [
+        ["file", "file"],
+        ["kb", "KB"],
+      ]) {
+        if (
+          [
+            "Method",
+            "Output-producing tool",
+            "Dataset / measures involvement",
+            "Format mix",
+            "Project",
+            "Workspace",
+            "Completion status",
+          ].includes(dimension) ||
+          (basis === "file" && dimension === "File count") ||
+          (basis === "kb" && dimension === "Total size")
+        )
+          choices.push([basis + "_average", "Average minutes per " + label]);
+      }
+      return choices;
+    }
+    const roleColors = { checker: "#087f80", researcher: "#9654aa", unclassified: "#b06016" };
+    function renderRequestExplorer(variant, divisor, unit) {
+      const roles = Object.keys(roleColors).filter((r) => $("role-" + r).checked);
+      for (const r of Object.keys(roleColors))
+        $("role-" + r).disabled = roles.length === 1 && roles.includes(r);
+      const dimension = $("dimension").value;
+      for (const [option, id] of Object.entries(requestShareControls))
+        $(id).closest("label").hidden = option !== dimension;
+      const shareControl = requestShareControls[dimension];
+      const share = shareControl ? $(shareControl).value : null;
+      updateOptions("rank", requestRankChoices(dimension), "total");
+      const rank = $("rank").value;
+      if (filter && filter.dimension !== dimension) {
+        filter = null;
+        selectedRequest = null;
+      }
+      for (const button of $("average-slot").querySelectorAll("button"))
+        button.disabled = rank === "total";
+      const score = (g) => {
+        const values = roles
+          .map((r) =>
+            rank.includes("_") ? g.rates[variant][rank.split("_")[0]][r] : g.activity[variant][r],
+          )
+          .filter((d) => d.n);
+        return values.length
+          ? values.reduce((sum, d) => sum + d[rank === "total" ? "total" : $("average").value], 0)
+          : null;
+      };
+      const rankUnit = rank.startsWith("file_")
+        ? "min / file"
+        : rank.startsWith("kb_")
+          ? "min / KB"
+          : rank === "average"
+            ? "min/request"
+            : unit;
+      const searchable = ["Project", "Workspace"].includes(dimension);
+      $("group-search").closest(".group-search-control").hidden = !searchable;
+      $("reset").hidden = !searchable || !$("group-search").value;
+      const query = searchable ? $("group-search").value.trim().toLocaleLowerCase() : "";
+      const allGroups = Object.entries(
+        share === null
+          ? requestData.group_by_options[dimension]
+          : requestData.group_by_options_with_share[dimension][share],
+      ).filter(([, g]) => g.requests > 0);
+      const groups = allGroups
+        .filter(([label]) => label.toLocaleLowerCase().includes(query))
+        .sort((a, b) => {
+          return (score(b[1]) ?? -1) - (score(a[1]) ?? -1) || a[0].localeCompare(b[0]);
+        });
+      $("group-count").hidden = !searchable;
+      $("group-count").textContent = searchable
+        ? `${dimension}s: ${fmt(groups.length)}${query ? ` (out of ${fmt(allGroups.length)})` : ""}`
+        : "";
+      const amount = (n) => (n == null ? "—" : minutes(n / divisor));
+      const choose = (label) => {
+        activeTab = "plots";
+        filter = { dimension, label };
+        selectedRequest = null;
+        render();
+      };
+      const summaries = (g) =>
+        roles.map((role) => ({
+          role,
+          d: rank.includes("_")
+            ? g.rates[variant][rank.split("_")[0]][role]
+            : g.activity[variant][role],
+        }));
+      const center = (d) => (d.n ? d[rank === "total" ? "total" : $("average").value] : 0);
+      const extent = (g) =>
+        Math.max(
+          0,
+          ...summaries(g).map(({ d }) =>
+            rank === "total"
+              ? center(d)
+              : d.n
+                ? $("average").value === "mean"
+                  ? d.mean
+                  : Math.max(d.high, d.q3, d.median)
+                : 0,
+          ),
+        );
+      const maximum = Math.max(1, ...groups.map(([, g]) => extent(g)));
+      $("explorer-bars").replaceChildren(
+        ...groups.map(([label, g]) => {
+          const row = document.createElement("div");
+          row.className = "bar-row";
+          const name = action(label, () => choose(label));
+          name.textContent = label;
+          const track = document.createElement("div");
+          track.className = "track";
+          const number = document.createElement("span");
+          number.className = "value";
+          for (const { role, d } of summaries(g)) {
+            if (rank === "total") {
+              const lane = document.createElement("div");
+              lane.className = "role-lane";
+              const fill = document.createElement("div");
+              fill.className = "fill";
+              fill.style.background = roleColors[role];
+              fill.style.width = (100 * center(d)) / maximum + "%";
+              fill.title = `${role}: ${d.n ? minutes(d.total) : "No known values"}`;
+              lane.append(fill);
+              track.append(lane);
+            } else {
+              const plot = distributionPlot(d, maximum, roleColors[role]);
+              plot.setAttribute("aria-label", role + ": " + plot.getAttribute("aria-label"));
+              track.append(plot);
+            }
+            const value = document.createElement("span");
+            value.style.color = roleColors[role];
+            value.textContent = `${role}: ${d.n ? (rank === "total" ? minutes(d.total) : minutes(d[$("average").value])) : "—"} ${rankUnit}`;
+            number.append(value);
+          }
+          const count = document.createElement("span");
+          count.className = "request-count";
+          count.textContent = `(${fmt(g.requests)} ${g.requests === 1 ? "request" : "requests"})`;
+          row.append(name, track, number, count);
+          return row;
+        }),
+      );
+      updateOptions(
+        "detail-dimension",
+        [...$("dimension").options].map((o) => [o.value, o.text]),
+        dimension,
+      );
+      $("detail-dimension").value = dimension;
+      updateOptions(
+        "detail-group",
+        [["", "All requests"], ...allGroups.map(([label]) => [label, label])],
+        "",
+      );
+      $("detail-group").value = filter?.label ?? "";
+      const rows = requestData.details
+        .filter(
+          (r) =>
+            !filter ||
+            (share === null
+              ? r.group_labels[dimension] === filter.label
+              : r.group_labels_with_share[dimension][share] === filter.label),
+        )
+        .sort(
+          (a, b) =>
+            (b.activity[variant].checker ?? -1) - (a.activity[variant].checker ?? -1) ||
+            a.id.localeCompare(b.id),
+        );
+      if (selectedRequest && !rows.some((r) => r.id === selectedRequest.id)) selectedRequest = null;
+      const open = (r) => {
+        selectedRequest = r;
+        activeTab = "files";
+        render();
+      };
+      const singleRequest = activeTab === "files" && selectedRequest;
+      $("clear-selection").hidden = !singleRequest;
+      const selectedCount = document.createElement("strong");
+      selectedCount.textContent = singleRequest
+        ? `Request: ${selectedRequest.id.slice(0, 8)}`
+        : fmt(rows.length);
+      selectedCount.title = singleRequest ? selectedRequest.id : "";
+      const selectedFiles = singleRequest ? selectedRequest.files : rows.flatMap((r) => r.files);
+      const fileCount = selectedFiles.length;
+      $("request-count").replaceChildren(
+        selectedCount,
+        `${singleRequest ? "" : ` (of ${fmt(requestData.count)}) requests`} · ${fmt(fileCount)} ${fileCount === 1 ? "file" : "files"} · ${fileSizeSummary(selectedFiles)}`,
+      );
+      interactiveRows(
+        "request-rows",
+        rows.map((r) => [
+          r.group_labels.Project,
+          r.files.length &&
+          r.files.every((f) => f.workspace && f.workspace === r.files[0].workspace)
+            ? r.files[0].workspace
+            : r.group_labels.Workspace,
+          fmt(r.inventory),
+          r.size === null ? "—" : fmt(r.size / 1048576),
+          amount(r.activity[variant].checker),
+          fmt(r.submissions),
+          r.outcome,
+          r.delay == null ? "—" : fmt(r.delay / 24, 2),
+        ]),
+      );
+      [...$("request-rows").children].forEach((row, index) => {
+        row.dataset.requestId = rows[index].id;
+        row.tabIndex = 0;
+        row.setAttribute("aria-label", "Open request files");
+        row.onclick = () => open(rows[index]);
+        row.onkeydown = (event) => {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            open(rows[index]);
+          }
+        };
+      });
+      const [xLabel, xValue] = plotMetrics[$("xaxis").value];
+      const [yLabel, yValue] = plotMetrics[$("yaxis").value];
+      const points = rows
+        .map((r) => ({ r, x: xValue(r, variant), y: yValue(r, variant) }))
+        .filter((p) => p.x != null && p.y != null);
+      $("plot-count").textContent =
+        `${points.length} plotted / ${rows.length} requests; missing coordinates omitted.`;
+      const maxima = [0, 0];
+      for (const p of points) {
+        maxima[0] = Math.max(maxima[0], p.x);
+        maxima[1] = Math.max(maxima[1], p.y);
+      }
+      const initial = [0, Math.max(1, maxima[0]) * 1.05, 0, Math.max(1, maxima[1]) * 1.05];
+      let view = [...initial],
+        drag = null,
+        moved = false;
+      const ns = "http://www.w3.org/2000/svg";
+      const svg = document.createElementNS(ns, "svg");
+      svg.setAttribute("viewBox", "0 0 1000 350");
+      svg.setAttribute("aria-label", `${yLabel} versus ${xLabel}`);
+      function node(tag, attrs, text, parent = svg) {
+        const n = document.createElementNS(ns, tag);
+        for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+        if (text !== undefined) n.textContent = text;
+        parent.append(n);
+        return n;
+      }
+      const tick = (n) =>
+        n === 0
+          ? "0"
+          : Math.abs(n) < 0.01 || Math.abs(n) >= 1e6
+            ? n.toExponential(1)
+            : Number(n.toPrecision(4)).toLocaleString("en-GB");
+      function paint() {
+        // Keep each visible range nonnegative while preserving its span.
+        for (const start of [0, 2]) {
+          if (view[start] < 0) {
+            view[start + 1] -= view[start];
+            view[start] = 0;
+          }
+        }
+        svg.replaceChildren();
+        const defs = node("defs", {});
+        const clip = node("clipPath", { id: "scatter-clip" }, undefined, defs);
+        node("rect", { x: 100, y: 25, width: 865, height: 245 }, undefined, clip);
+        for (const [axis, start] of [
+          ["x", 0],
+          ["y", 2],
+        ]) {
+          const integer = ["inventory", "submissions"].includes($(axis + "axis").value);
+          const span = view[start + 1] - view[start];
+          const step = integer ? Math.max(1, Math.ceil(span / 5)) : span / 5;
+          const first = integer ? Math.ceil(view[start] / step) * step : view[start];
+          for (let i = 0; i <= 5; i++) {
+            const value = first + i * step;
+            if (value > view[start + 1] + span * 1e-10) break;
+            const fraction = (value - view[start]) / span;
+            const x = 100 + fraction * 865,
+              y = 270 - fraction * 245;
+            node("path", {
+              d: axis === "x" ? `M${x} 25V270` : `M100 ${y}H965`,
+              stroke: "#dce6e6",
+              fill: "none",
+            });
+            node(
+              "text",
+              axis === "x"
+                ? { x, y: 293, "text-anchor": "middle", "font-size": 13, "data-axis-tick": axis }
+                : {
+                    x: 89,
+                    y: y + 4,
+                    "text-anchor": "end",
+                    "font-size": 13,
+                    "data-axis-tick": axis,
+                  },
+              integer ? value.toLocaleString("en-GB", { maximumFractionDigits: 0 }) : tick(value),
+            );
+          }
+        }
+        node("path", { d: "M100 25V270H965", fill: "none", stroke: "#68888b" });
+        node("text", { x: 532, y: 333, "text-anchor": "middle", "font-size": 16 }, xLabel);
+        node(
+          "text",
+          { transform: "translate(22 147) rotate(-90)", "text-anchor": "middle", "font-size": 16 },
+          yLabel,
+        );
+        const group = node("g", { "clip-path": "url(#scatter-clip)" });
+        for (const p of points) {
+          if (p.x < view[0] || p.x > view[1] || p.y < view[2] || p.y > view[3]) continue;
+          const c = node(
+            "circle",
+            {
+              cx: 100 + (865 * (p.x - view[0])) / (view[1] - view[0]),
+              cy: 270 - (245 * (p.y - view[2])) / (view[3] - view[2]),
+              r: 5,
+              fill: "#087f80",
+              opacity: 0.65,
+              tabindex: 0,
+              role: "button",
+              "aria-label": `Request ${p.r.id}`,
+            },
+            undefined,
+            group,
+          );
+          node("title", {}, `${p.r.id}: ${xLabel}: ${tick(p.x)}; ${yLabel}: ${tick(p.y)}`, c);
+          c.onclick = () => {
+            if (!moved) open(p.r);
+          };
+          c.onkeydown = (e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              open(p.r);
+            }
+          };
+        }
+        svg.dataset.view = JSON.stringify(view);
+      }
+      function zoom(factor, x = 0.5, y = 0.5) {
+        view = view.map((v, i) => {
+          const start = i < 2 ? 0 : 2,
+            fraction = i < 2 ? x : y;
+          const anchor = view[start] + fraction * (view[start + 1] - view[start]);
+          return anchor + (v - anchor) * factor;
+        });
+        paint();
+      }
+      function position(e) {
+        const point = new DOMPoint(e.clientX, e.clientY).matrixTransform(
+          svg.getScreenCTM().inverse(),
+        );
+        return [(point.x - 100) / 865, (270 - point.y) / 245];
+      }
+      svg.addEventListener(
+        "wheel",
+        (e) => {
+          const [x, y] = position(e);
+          if (x < 0 || x > 1 || y < 0 || y > 1) return;
+          e.preventDefault();
+          zoom(e.deltaY < 0 ? 0.8 : 1.25, x, y);
+        },
+        { passive: false },
+      );
+      svg.onpointerdown = (e) => {
+        if (e.button !== 0) return;
+        moved = false;
+        drag = { position: position(e), view: [...view], x: e.clientX, y: e.clientY };
+      };
+      svg.onpointermove = (e) => {
+        if (!drag) return;
+        if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 4 && !moved) return;
+        moved = true;
+        svg.setPointerCapture(e.pointerId);
+        const pos = position(e);
+        view = drag.view.map(
+          (v, i) =>
+            v -
+            (pos[i < 2 ? 0 : 1] - drag.position[i < 2 ? 0 : 1]) *
+              (drag.view[i < 2 ? 1 : 3] - drag.view[i < 2 ? 0 : 2]),
+        );
+        paint();
+      };
+      svg.onpointerup = svg.onpointercancel = () => {
+        drag = null;
+      };
+      $("plot-reset").onclick = () => {
+        view = [...initial];
+        paint();
+      };
+      paint();
+      $("scatter").replaceChildren(svg);
+      $("file-panel").hidden = !selectedRequest;
+      $("files-empty").hidden = true;
+      if (!selectedRequest) {
+        const requestIds = new Set(rows.map((r) => r.id));
+        const files = fileRows.filter((f) => requestIds.has(f.request.id));
+        renderFileRows(files);
+      }
+      if (selectedRequest) {
+        const r = selectedRequest;
+        renderFileTable("file-rows", r.files);
+      }
+    }
+    function renderExplorer(variant, divisor, unit) {
+      const files = $("analysis-unit").value === "files";
+      $("explorer-bars").classList.toggle("file-bars", files);
+      $("open-activity-settings").hidden = files;
+      for (const mode of ["requests", "files"]) {
+        const selected = mode === $("analysis-unit").value;
+        $("mode-" + mode).setAttribute("aria-selected", String(selected));
+        $("mode-" + mode).tabIndex = selected ? 0 : -1;
+      }
+      $("request-analysis-controls").hidden = files;
+      $("file-analysis-controls").hidden = !files;
+      const dimension = $(files ? "file-dimension" : "dimension").value;
+      $("analysis-panel").classList.toggle(
+        "expanded-analysis",
+        ["Method", "Project", "Workspace"].includes(dimension),
+      );
+      for (const note of document.querySelectorAll(".request-group-note"))
+        note.hidden = files || note.dataset.dimension !== dimension;
+      for (const note of document.querySelectorAll(".file-group-note"))
+        note.hidden = !files || note.dataset.dimension !== dimension;
+      $("detail-dimension-label").textContent = files ? "Group files by" : "Group requests by";
+      $("tab-plots").hidden = files;
+      $("tab-requests").hidden = files;
+      if (files) renderFileExplorer();
+      else renderRequestExplorer(variant, divisor, unit);
+      $("file-browser").hidden = !files && !!selectedRequest;
+      const searchControl = files
+        ? $("file-search-control")
+        : $("group-search").closest(".group-search-control");
+      searchControl.after($("group-count"));
+      $("detail-group").title = $("detail-group").selectedOptions[0]?.textContent ?? "";
+      for (const tab of ["analysis", "plots", "requests", "files"]) {
+        const button = $("tab-" + tab);
+        button.setAttribute("aria-selected", String(activeTab === tab));
+        button.tabIndex = activeTab === tab ? 0 : -1;
+      }
+      $("analysis-panel").hidden = activeTab !== "analysis";
+      $("request-panel").hidden = activeTab !== "plots";
+      $("requests-panel").hidden = activeTab !== "requests";
+      $("files-panel").hidden = activeTab !== "files";
+      $("detail-controls").hidden = activeTab === "analysis";
+      for (const section of document.querySelectorAll("main > section:not(#explorer)"))
+        section.hidden = activeTab !== "analysis";
+    }
+    function fileAmount(bytes, scale = 1024) {
+      return (bytes / scale).toLocaleString(undefined, { maximumSignificantDigits: 3 });
+    }
+    function fileSizeSummary(rows) {
+      const known = rows.filter((f) => f.size !== null);
+      const total = known.reduce((sum, f) => sum + f.size, 0);
+      return `${known.length ? fileAmount(total, 1048576) : "—"} MiB known`;
+    }
+    function renderFileExplorer() {
+      const dimension = $("file-dimension").value;
+      const rank = $("file-rank").value;
+      const average = $("average").value;
+      if (fileFilter && fileFilter.dimension !== dimension) fileFilter = null;
+      for (const button of $("file-average-slot").querySelectorAll("button"))
+        button.disabled = rank !== "size_average";
+      const searchable = ["Project", "Workspace"].includes(dimension);
+      $("file-search-control").hidden = !searchable;
+      $("file-reset").hidden = !searchable || !$("file-search").value;
+      const query = searchable ? $("file-search").value.trim().toLocaleLowerCase() : "";
+      const allGroups = Object.entries(fileData.group_by_options[dimension]);
+      const score = (g) =>
+        rank === "count"
+          ? g.files
+          : !g.sizes.n
+            ? null
+            : rank === "size_total"
+              ? g.sizes.total
+              : g.sizes[average];
+      const groups = allGroups
+        .filter(([label]) => label.toLocaleLowerCase().includes(query))
+        .sort((a, b) => (score(b[1]) ?? -1) - (score(a[1]) ?? -1) || a[0].localeCompare(b[0]));
+      $("group-count").hidden = !searchable;
+      $("group-count").textContent =
+        `${dimension}s: ${fmt(groups.length)}${query ? ` (out of ${fmt(allGroups.length)})` : ""}`;
+      const choose = (label) => {
+        fileFilter = { dimension, label };
+        activeTab = "files";
+        selectedRequest = null;
+        render();
+      };
+      const maximum = Math.max(
+        1,
+        ...groups.map(([, g]) =>
+          rank === "size_average" && average === "median" && g.sizes.n
+            ? Math.max(g.sizes.high, g.sizes.q3, g.sizes.median)
+            : (score(g) ?? 0),
+        ),
+      );
+      $("explorer-bars").replaceChildren(
+        ...groups.map(([label, g]) => {
+          const row = document.createElement("div");
+          row.className = "bar-row";
+          const track = document.createElement("div");
+          track.className = "track";
+          if (rank === "size_average") {
+            const scaled = Object.fromEntries(
+              Object.entries(g.sizes).map(([key, value]) => [
+                key,
+                key === "n" || value === null ? value : value / 1024,
+              ]),
+            );
+            const plot = distributionPlot(
+              scaled,
+              maximum / 1024,
+              roleColors.checker,
+              "KiB per file",
+            );
+            plot.setAttribute("aria-label", `File size in KiB: ${plot.getAttribute("aria-label")}`);
+            track.append(plot);
+          } else {
+            const lane = document.createElement("div");
+            lane.className = "role-lane";
+            const fill = document.createElement("div");
+            fill.className = "fill";
+            fill.style.width = `${(100 * (score(g) ?? 0)) / maximum}%`;
+            lane.append(fill);
+            track.append(lane);
+            chartTooltip(
+              track,
+              rank === "count"
+                ? `${fmt(g.files)} files`
+                : g.sizes.n
+                  ? `${fileAmount(g.sizes.total, 1048576)} MiB known`
+                  : "No known sizes",
+            );
+          }
+          const value = document.createElement("span");
+          value.className = "value";
+          value.textContent =
+            rank === "count"
+              ? `${fmt(g.files)} files`
+              : rank === "size_total"
+                ? `${score(g) === null ? "—" : fileAmount(score(g), 1048576)} MiB known`
+                : `${g.sizes.n ? fileAmount(g.sizes[average]) : "—"} KiB / file`;
+          const count = document.createElement("span");
+          count.className = "request-count";
+          count.textContent = `(${fmt(g.files)} files; ${fmt(g.requests)} containing requests)`;
+          row.append(
+            action(label, () => choose(label)),
+            track,
+            value,
+            count,
+          );
+          return row;
+        }),
+      );
+      if (!groups.length) $("explorer-bars").textContent = "No matching files.";
+      updateOptions(
+        "detail-dimension",
+        [...$("file-dimension").options].map((o) => [o.value, o.text]),
+        dimension,
+      );
+      $("detail-dimension").value = dimension;
+      updateOptions(
+        "detail-group",
+        [["", "All files"], ...allGroups.map(([label]) => [label, label])],
+        "",
+      );
+      $("detail-group").value = fileFilter?.label ?? "";
+      $("clear-selection").hidden = !fileFilter;
+      const rows = fileRows.filter((f) => !fileFilter || f.group_labels[dimension] === fileFilter.label);
+      $("request-count").textContent =
+        `${fmt(rows.length)}${fileFilter ? ` (of ${fmt(fileRows.length)})` : ""} files · ${fileSizeSummary(rows)}`;
+      $("file-panel").hidden = true;
+      $("files-empty").hidden = true;
+      renderFileRows(rows);
+    }
+    function renderFileRows(rows) {
+      if (activeTab === "files") renderFileTable("file-browser-rows", rows, true);
+    }
+    function renderFileTable(id, rows, parents = false) {
+      interactiveRows(
+        id,
+        rows.map((f) => {
+          const cells = [
+            "Unknown",
+            f.project ?? "Unknown",
+            f.workspace ?? "Unknown",
+            f.format,
+            f.size === null ? "—" : fileAmount(f.size),
+            f.method,
+            f.status,
+          ];
+          if (f.job) {
+            const link = document.createElement("a");
+            link.href = "https://jobs.opensafely.org/jobs/" + encodeURIComponent(f.job) + "/";
+            link.target = "_blank";
+            link.rel = "noopener noreferrer";
+            link.textContent = f.job.slice(0, 8);
+            link.title = `Open producing job ${f.job} in a new tab`;
+            cells[0] = link;
+          }
+          if (parents) {
+            const parent = action(f.request.id.slice(0, 8), () => {
+              if ($("analysis-unit").value === "files") filter = null;
+              $("analysis-unit").value = "requests";
+              selectedRequest = f.request;
+              activeTab = "files";
+              render();
+            });
+            parent.title = f.request.id;
+            cells.unshift(parent);
+          }
+          return cells;
+        }),
+      );
+    }
+    function showTab(tab) {
+      if (tab === "files" && activeTab !== "files") selectedRequest = null;
+      activeTab = tab;
+      render();
+    }
+    for (const tab of ["analysis", "plots", "requests", "files"]) {
+      $("tab-" + tab).onclick = () => showTab(tab);
+      $("tab-" + tab).onkeydown = (event) => {
+        const tabs = ["analysis", "plots", "requests", "files"].filter(
+          (tab) => !$("tab-" + tab).hidden,
+        );
+        const offset = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
+        if (!offset && !["Home", "End"].includes(event.key)) return;
+        event.preventDefault();
+        const next =
+          event.key === "Home"
+            ? "analysis"
+            : event.key === "End"
+              ? "files"
+              : tabs[(tabs.indexOf(tab) + offset + tabs.length) % tabs.length];
+        showTab(next);
+        $("tab-" + next).focus();
+      };
+    }
+    $("detail-dimension").onchange = () => {
+      $($("analysis-unit").value === "files" ? "file-dimension" : "dimension").value =
+        $("detail-dimension").value;
+      render();
+    };
+    $("detail-group").onchange = () => {
+      if ($("analysis-unit").value === "files") {
+        fileFilter = $("detail-group").value
+          ? { dimension: $("file-dimension").value, label: $("detail-group").value }
+          : null;
+      } else {
+        filter = $("detail-group").value
+          ? { dimension: $("dimension").value, label: $("detail-group").value }
+          : null;
+      }
+      selectedRequest = null;
+      render();
+    };
+    for (const id of ["dimension", "rank", "xaxis", "yaxis"])
+      $(id).addEventListener("change", render);
+    function selectMode(mode) {
+      if ($("analysis-unit").value === mode) return;
+      $("analysis-unit").value = mode;
+      $("analysis-unit").dispatchEvent(new Event("change"));
+    }
+    for (const mode of ["requests", "files"]) {
+      $("mode-" + mode).onclick = () => selectMode(mode);
+      $("mode-" + mode).onkeydown = (event) => {
+        if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+        event.preventDefault();
+        const next =
+          event.key === "Home"
+            ? "requests"
+            : event.key === "End"
+              ? "files"
+              : mode === "requests"
+                ? "files"
+                : "requests";
+        selectMode(next);
+        $("mode-" + next).focus();
+      };
+    }
+    $("analysis-unit").addEventListener("change", () => {
+      activeTab = "analysis";
+      filter = null;
+      fileFilter = null;
+      selectedRequest = null;
+      render();
+    });
+    for (const id of ["file-dimension", "file-rank"]) $(id).addEventListener("change", render);
+    $("file-search").addEventListener("input", render);
+    $("clear-selection").onclick = () => {
+      if ($("analysis-unit").value === "files") fileFilter = null;
+      selectedRequest = null;
+      render();
+    };
+    $("group-search").addEventListener("input", render);
+    $("reset").onclick = () => {
+      $("group-search").value = "";
+      render();
+      $("group-search").focus();
+    };
+    $("file-reset").onclick = () => {
+      $("file-search").value = "";
+      render();
+      $("file-search").focus();
+    };
+
+    // These invented examples illustrate each control independently of the report data.
+    function activityExamples() {
+      const ns = "http://www.w3.org/2000/svg";
+      function exampleChart(id, end, step, description, result, left = 20) {
+        const host = $(id + "-visual");
+        host.replaceChildren();
+        const svg = document.createElementNS(ns, "svg");
+        svg.setAttribute("viewBox", "0 0 320 120");
+        svg.setAttribute("role", "img");
+        svg.setAttribute("aria-label", description);
+        function shape(tag, attrs, text) {
+          const el = document.createElementNS(ns, tag);
+          for (const [key, value] of Object.entries(attrs)) el.setAttribute(key, value);
+          if (text !== undefined) el.textContent = text;
+          svg.append(el);
+          return el;
+        }
+        const x = (time) => left + (time / end) * (300 - left);
+        shape("line", { x1: left, y1: 82, x2: 300, y2: 82, stroke: "#526571" });
+        for (let tick = 0; tick <= end; tick += step) {
+          shape("line", { x1: x(tick), y1: 78, x2: x(tick), y2: 87, stroke: "#526571" });
+          shape(
+            "text",
+            {
+              x: x(tick),
+              y: 100,
+              "text-anchor": "middle",
+              fill: "#526571",
+              "font-size": 12,
+              class: "axis-tick",
+            },
+            tick,
+          );
+        }
+        shape(
+          "text",
+          {
+            x: (left + 300) / 2,
+            y: 117,
+            "text-anchor": "middle",
+            fill: "#526571",
+            "font-size": 12,
+          },
+          "Minutes",
+        );
+        host.append(svg);
+        const caption = document.createElement("p");
+        caption.textContent = result;
+        host.append(caption);
+        return { shape, x };
+      }
+      function timeline(id, events, sessions, end, step, description, result) {
+        const { shape, x } = exampleChart(id, end, step, description, result);
+        shape("line", { x1: 20, y1: 40, x2: 300, y2: 40, stroke: "#9cb8bb" });
+        for (const [start, finish] of sessions) {
+          shape("rect", {
+            x: x(start) - 6,
+            y: 27,
+            width: Math.max(12, x(finish) - x(start) + 12),
+            height: 26,
+            rx: 5,
+            fill: "#d4e8e8",
+            stroke: "#087f80",
+          });
+        }
+        for (const event of events) {
+          const attrs = {
+            fill: event.excluded ? "white" : "#087f80",
+            stroke: event.excluded ? "#526571" : "#087f80",
+            "stroke-width": 2,
+          };
+          const cx = x(event.time);
+          if (event.nearby)
+            shape("polygon", { ...attrs, points: `${cx},34 ${cx + 6},40 ${cx},46 ${cx - 6},40` });
+          else shape("circle", { ...attrs, cx, cy: 40, r: 4 });
+        }
+      }
+      const gap = Number($("gap").value);
+      const times = [0, 4, 11, 12, 23, 24];
+      const sessions = [];
+      for (const time of times) {
+        const previous = sessions[sessions.length - 1];
+        if (previous && time - previous[1] <= gap) previous[1] = time;
+        else sessions.push([time, time]);
+      }
+      const durations = sessions.map(([start, end]) => end - start);
+      const totalDuration = durations.reduce((total, duration) => total + duration, 0);
+      const gapResult = `${sessions.length} session${sessions.length === 1 ? "" : "s"}. Total duration = ${durations.join(" + ")}${durations.length > 1 ? ` = ${totalDuration}` : ""} minutes.`;
+      timeline(
+        "gap",
+        times.map((time) => ({ time })),
+        sessions,
+        24,
+        4,
+        gapResult,
+        gapResult,
+      );
+      const nearby = $("mode").checked;
+      const modeResult = nearby
+        ? "Including nearby events. Total duration: 6 minutes."
+        : "Ignoring nearby events. Total duration: 2 minutes.";
+      timeline(
+        "mode",
+        [
+          { time: 0, nearby: true, excluded: !nearby },
+          { time: 2 },
+          { time: 4 },
+          { time: 6, nearby: true, excluded: !nearby },
+        ],
+        nearby ? [[0, 6]] : [[2, 4]],
+        6,
+        1,
+        modeResult,
+        modeResult,
+      );
+      const minimum = $("minimum").checked;
+      const minResult = minimum
+        ? "Min session length. Total duration: 6 + 5 + 5 = 16 minutes."
+        : "No min length. Total duration: 6 + 2 + 0 = 8 minutes.";
+      // Compare durations from a shared zero, rather than implying that padding
+      // changes when the original events occurred.
+      const { shape, x } = exampleChart("minimum", 6, 1, minResult, minResult, 110);
+      for (const [index, [label, events]] of [
+        ["6-min session", [0, 1.4, 4.1, 6]],
+        ["2-min session", [0, 0.8, 2]],
+        ["Single event", [0]],
+      ].entries()) {
+        const y = 14 + index * 24;
+        const actual = events[events.length - 1];
+        const counted = minimum ? Math.max(5, actual) : actual;
+        shape(
+          "text",
+          { x: 100, y: y + 4, "text-anchor": "end", fill: "#526571", "font-size": 12 },
+          label,
+        );
+        shape("rect", {
+          x: x(0) - 6,
+          y: y - 10,
+          width: x(counted) - x(0) + 12,
+          height: 20,
+          rx: 5,
+          fill: "#d4e8e8",
+          stroke: "#087f80",
+          class: "duration-bar",
+        });
+        for (const time of events) {
+          shape("circle", {
+            cx: x(time),
+            cy: y,
+            r: 4,
+            fill: "#087f80",
+            stroke: "#087f80",
+            "stroke-width": 2,
+          });
+        }
+      }
+    }
+
+    function chartTooltip(target, description) {
+      let tooltip = document.getElementById("chart-tooltip");
+      if (!tooltip) {
+        tooltip = document.createElement("div");
+        tooltip.id = "chart-tooltip";
+        tooltip.className = "chart-tooltip";
+        tooltip.role = "tooltip";
+        tooltip.hidden = true;
+        document.body.append(tooltip);
+        document.addEventListener("keydown", (event) => {
+          if (event.key === "Escape") tooltip.hidden = true;
+        });
+        window.addEventListener("scroll", () => (tooltip.hidden = true), true);
+        window.addEventListener("resize", () => (tooltip.hidden = true));
+      }
+      target.setAttribute("tabindex", "0");
+      target.setAttribute("aria-describedby", tooltip.id);
+      const show = (event) => {
+        tooltip.textContent = description.replaceAll("; ", "\n");
+        tooltip.hidden = false;
+        const bounds = target.getBoundingClientRect();
+        const x = event.clientX ?? bounds.left + bounds.width / 2;
+        const y = event.clientY ?? bounds.top;
+        tooltip.style.left = `${Math.max(12, Math.min(x + 12, innerWidth - tooltip.offsetWidth - 12))}px`;
+        tooltip.style.top = `${Math.max(12, Math.min(y + 12, innerHeight - tooltip.offsetHeight - 12))}px`;
+      };
+      target.addEventListener("pointerenter", show);
+      target.addEventListener("pointermove", show);
+      target.addEventListener("focus", show);
+      target.addEventListener("pointerleave", () => (tooltip.hidden = true));
+      target.addEventListener("blur", () => (tooltip.hidden = true));
+    }
+    chartTooltip(
+      $("activity-settings-info"),
+      "When users interact with Airlock, audit events record their activity. We use these events to estimate how much time they spend on each request, under certain assumptions.",
+    );
+    function distributionPlot(d, maximum, color = "#087f80", units = "") {
+      const ns = "http://www.w3.org/2000/svg",
+        svg = document.createElementNS(ns, "svg");
+      svg.setAttribute("viewBox", "0 0 300 34");
+      svg.setAttribute("preserveAspectRatio", "none");
+      svg.setAttribute("class", "distribution");
+      svg.setAttribute("role", "img");
+      const median = $("average").value === "median";
+      const detail = (value) =>
+        units ? value.toLocaleString(undefined, { maximumSignificantDigits: 6 }) : fmt(value);
+      const description = !d.n
+        ? "No known values"
+        : median
+          ? `Median ${detail(d.median)}; Q1 ${detail(d.q1)}; Q3 ${detail(d.q3)}; lower whisker ${detail(d.low)}; upper whisker ${detail(d.high)}; maximum ${detail(d.max)}`
+          : `Mean ${detail(d.mean)}; standard deviation ${detail(d.sd)}`;
+      svg.setAttribute("aria-label", description);
+      chartTooltip(svg, description + (units ? `; Units: ${units}` : ""));
+      if (!d.n) return svg;
+      const x = (v) => 5 + (290 * Math.max(0, v)) / maximum;
+      function line(a, b, y1 = 17, y2 = 17) {
+        const el = document.createElementNS(ns, "line");
+        for (const [k, v] of Object.entries({
+          x1: x(a),
+          x2: x(b),
+          y1,
+          y2,
+          stroke: median ? color : "#cbd2d3",
+          "stroke-width": median || y1 !== y2 ? 1 : 3,
+        }))
+          el.setAttribute(k, v);
+        svg.append(el);
+      }
+      if (!median) {
+        const bar = document.createElementNS(ns, "rect");
+        for (const [k, v] of Object.entries({
+          x: x(0),
+          y: 7,
+          width: x(d.mean) - x(0),
+          height: 20,
+          rx: 3,
+          fill: color,
+        }))
+          bar.setAttribute(k, v);
+        svg.append(bar);
+      }
+      if (!median) return svg;
+      const low = d.low;
+      const upper = d.high;
+      line(low, d.q1);
+      line(d.q3, upper);
+      line(low, low, 10, 24);
+      line(upper, upper, 10, 24);
+      if (median) {
+        const rect = document.createElementNS(ns, "rect");
+        for (const [k, v] of Object.entries({
+          x: x(d.q1),
+          y: 7,
+          width: Math.max(1, x(d.q3) - x(d.q1)),
+          height: 20,
+          fill: color,
+          "fill-opacity": 0.3,
+          stroke: median ? color : "#000",
+        }))
+          rect.setAttribute(k, v);
+        svg.append(rect);
+        line(d.median, d.median, 5, 29);
+      }
+      return svg;
+    }
+    document.querySelectorAll("[data-average]").forEach((button) =>
+      button.addEventListener("click", () => {
+        $("average").value = button.dataset.average;
+        render();
+      }),
+    );
+    function render() {
+      const tooltip = document.getElementById("chart-tooltip");
+      if (tooltip) tooltip.hidden = true;
+      for (const radio of document.querySelectorAll('input[name="session-gap"]')) {
+        radio.checked = radio.value === $("gap").value;
+      }
+      document
+        .querySelectorAll("[data-average]")
+        .forEach((button) =>
+          button.setAttribute(
+            "aria-pressed",
+            String(button.dataset.average === $("average").value),
+          ),
+        );
+      activityExamples();
+      const variant =
+        $("gap").value +
+        "m_" +
+        ($("mode").checked ? "including_nearby" : "request_only") +
+        ($("minimum").checked ? "_min_session_5m" : "");
+      const divisor = 1,
+        unit = "minutes";
+      const amount = (n) => (n === null ? "—" : minutes(n / divisor));
+      renderExplorer(variant, divisor, unit);
+      $("selection-gap").textContent = `${$("gap").value}-minute gap`;
+      $("selection-mode").textContent = $("mode").checked
+        ? "Include nearby activity"
+        : "Request events only";
+      $("selection-minimum").textContent = $("minimum").checked
+        ? "5-minute minimum"
+        : "Actual session duration";
+      $("summary-requests").textContent = fmt(requestData.count);
+      $("summary-files").textContent = fmt(fileData.count);
+      saveView();
+    }
+    for (const id of [
+      "gap",
+      "mode",
+      "minimum",
+      "share",
+      "producer-share",
+      "role-checker",
+      "role-researcher",
+      "role-unclassified",
+    ])
+      $(id).addEventListener("change", render);
+    for (const radio of document.querySelectorAll('input[name="session-gap"]')) {
+      radio.addEventListener("change", () => {
+        $("gap").value = radio.value;
+        render();
+      });
+    }
+    restoreView();
+  </script>
+</html>
