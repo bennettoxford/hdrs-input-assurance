@@ -1,6 +1,6 @@
 # Output checking workload
 
-Classify job-server output-producing jobs from Airlock CSV exports.
+Classify job-server output-producing jobs and join them to Airlock CSV exports in a JSON report.
 
 ## Airlock data
 
@@ -30,3 +30,12 @@ use a different connection.
 The classifier reads `data/airlock-files.csv` and writes `data/producer-methods.csv` with each
 matched job's project, workspace, status, producing tool, upstream tools, and dataset or
 measures involvement. Upstream tool names are joined with `+` and exclude the producing tool.
+
+## Build the report
+
+```bash
+just build
+```
+
+`just build` reads the two Airlock CSVs and `data/producer-methods.csv` and writes
+`data/report.json`.
