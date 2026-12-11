@@ -14,6 +14,10 @@ devenv:
 test *args:
     uv run --locked pytest "$@"
 
+# Classify job-server producing jobs. Requires DATABASE_URL (see README.md)
+classify:
+    uv run --locked python scripts/classify_jobs.py
+
 format *args:
     uv run --locked ruff format --diff --quiet "$@"
 
